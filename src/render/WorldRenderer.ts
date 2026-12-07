@@ -237,8 +237,7 @@ export class WorldRenderer {
     else if (p.state === 'jump' || p.state === 'fall' || p.state === 'fly') pose = 'jump';
     else if (p.state === 'slide') pose = 'slide';
     if (hitRecently || p.state === 'dead') pose = 'hit';
-    // 슬라이드 그림이 여러 장이면: 시작할 때 첫 그림 → 두 번째 그림 유지 (애니메이션 한 번 재생),
-    // 일어날 때 첫 그림을 잠깐 보여 준다
+    // 슬라이드 그림이 여러 장이면: 슬라이드 중에는 두 번째 그림을 유지하고, 일어날 때만 첫 그림을 잠깐 보여 준다
     const now = this.scene.time.now;
     if (this.lastPose === 'slide' && pose === 'run') this.slideEndUntil = now + 100;
     this.lastPose = pose;
@@ -251,8 +250,15 @@ export class WorldRenderer {
       this.player.setPosition(fx, y);
       return;
     }
+    if (pose === 'slide' && this.scene.textures.get(slideKey).frameTotal > 2) {
+      if (this.playerAnim !== 'slide-hold') {
+        this.player.anims.stop();
+        this.player.setTexture(slideKey, 1);
+        this.playerAnim = 'slide-hold';
+      }
+    }
     const key = this.spriteKey(pose);
-    const anim = ANIM_PREFIX + key;
+    const anim = this.playerAnim === 'slide-hold' && pose === 'slide' ? 'slide-hold' : ANIM_PREFIX + key;
     if (anim !== this.playerAnim) {
       this.player.play(anim);
       this.playerAnim = anim;
