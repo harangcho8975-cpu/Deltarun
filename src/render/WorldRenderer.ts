@@ -229,7 +229,9 @@ export class WorldRenderer {
     // 피격 그림은 실제로 맞은 직후 20틱만 (무적이 길어져도 계속 빨갛게 보이지 않는다)
     const hitRecently = s.tick < this.hitFlashUntil && s.effects.giant === 0 && s.effects.boost === 0;
     let pose = 'run';
-    if (p.state === 'jump' || p.state === 'doubleJump' || p.state === 'fall' || p.state === 'fly') pose = 'jump';
+    // 2단 점프를 한 뒤 내려오는 동안에도 2단 점프 그림을 이어 간다
+    if (p.state === 'doubleJump' || (p.state === 'fall' && p.jumpsUsed === 2)) pose = 'double';
+    else if (p.state === 'jump' || p.state === 'fall' || p.state === 'fly') pose = 'jump';
     else if (p.state === 'slide') pose = 'slide';
     if (hitRecently || p.state === 'dead') pose = 'hit';
     const key = this.spriteKey(pose);
@@ -271,8 +273,12 @@ export class WorldRenderer {
 
   /** 선택한 캐릭터 전용 스프라이트(<id>_<포즈>)가 있으면 그것, 없으면 공용 player_<포즈> */
   private spriteKey(pose: string): string {
-    const own = `${activeCharacter().id}_${pose}`;
-    return this.scene.textures.exists(own) ? own : `player_${pose}`;
+    const id = activeCharacter().id;
+    // 2단 점프 그림이 없으면 점프 그림으로
+    for (const p of pose === 'double' ? ['double', 'jump'] : [pose]) {
+      if (this.scene.textures.exists(`${id}_${p}`)) return `${id}_${p}`;
+    }
+    return `player_${pose === 'double' ? 'jump' : pose}`;
   }
 
   /** 대능력 박스: 오른쪽에서 위아래로 움직이며, 쌓인 코인을 박스 안에 보여 준다 */

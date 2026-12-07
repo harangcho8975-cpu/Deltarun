@@ -10,6 +10,8 @@ export interface ManifestEntry {
   height?: number;
   frames?: number;
   frameRate?: number;
+  /** 애니메이션 반복 (-1 = 계속, 0 = 한 번 재생 후 마지막 프레임 유지). 기본 -1 */
+  repeat?: number;
   /** '#rrggbb' 또는 '#rrggbbaa' */
   placeholderColor?: string;
   /** 배경용: 아래에서부터 채울 비율 (0~1) */
@@ -72,7 +74,7 @@ export function registerAnimations(scene: Phaser.Scene, manifest: ManifestEntry[
       key,
       frames: Array.from({ length: frames }, (_, i) => ({ key: e.key, frame: frames > 1 ? i : undefined })),
       frameRate: e.frameRate ?? 8,
-      repeat: -1,
+      repeat: e.repeat ?? -1,
     });
   }
 }
