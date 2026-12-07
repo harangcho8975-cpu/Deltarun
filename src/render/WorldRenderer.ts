@@ -112,6 +112,9 @@ export class WorldRenderer {
   private debugGfx: Phaser.GameObjects.Graphics | null = null;
   private playerAnim = '';
   private hitFlashUntil = 0;
+  /** 슬라이드에서 일어나는 동안(이 시각까지) 슬라이드 첫 그림을 보여 준다 */
+  private slideEndUntil = 0;
+  private lastPose = 'run';
   private tint = 0xffffff;
   renderCameraX = 0;
 
@@ -234,6 +237,20 @@ export class WorldRenderer {
     else if (p.state === 'jump' || p.state === 'fall' || p.state === 'fly') pose = 'jump';
     else if (p.state === 'slide') pose = 'slide';
     if (hitRecently || p.state === 'dead') pose = 'hit';
+    // 슬라이드 그림이 여러 장이면: 시작할 때 첫 그림 → 두 번째 그림 유지 (애니메이션 한 번 재생),
+    // 일어날 때 첫 그림을 잠깐 보여 준다
+    const now = this.scene.time.now;
+    if (this.lastPose === 'slide' && pose === 'run') this.slideEndUntil = now + 100;
+    this.lastPose = pose;
+    const slideKey = this.spriteKey('slide');
+    if (pose === 'run' && now < this.slideEndUntil && this.scene.textures.get(slideKey).frameTotal > 2) {
+      this.player.anims.stop();
+      this.player.setTexture(slideKey, 0);
+      this.playerAnim = '';
+      const fx = p.x + cfg.hitbox.run.w / 2 - s.cameraX;
+      this.player.setPosition(fx, y);
+      return;
+    }
     const key = this.spriteKey(pose);
     const anim = ANIM_PREFIX + key;
     if (anim !== this.playerAnim) {

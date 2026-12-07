@@ -314,7 +314,8 @@
   "width": 170,
   "height": 150,
   "frames": 2,
-  "frameRate": 5
+  "frameRate": 10,
+  "repeat": 0
  },
  {
   "key": "frisk_hit",
