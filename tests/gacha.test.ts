@@ -97,9 +97,9 @@ describe('뽑기 진행', () => {
     expect(first.results[0].refund).toBe(0);
     expect(second.results[0].id).toBe(first.results[0].id);
     expect(second.results[0].isNew).toBe(false);
-    expect(second.results[0].refund).toBe(ECONOMY.duplicateRefund.common);
+    expect(second.results[0].refund).toBe(0); // 중복은 강화 재료
     expect(s.data.equipment.owned[first.results[0].id]).toBe(2);
-    expect(s.data.coins).toBe(10_000 - ECONOMY.pullCost * 2 + ECONOMY.duplicateRefund.common);
+    expect(s.data.coins).toBe(10_000 - ECONOMY.pullCost * 2);
   });
 
   it('뽑기 결과는 저장되고 다시 열어도 남아 있다', () => {
@@ -169,7 +169,7 @@ describe('장비 장착 (슬롯 3개)', () => {
   it('예전 저장(장비 항목 없음)도 읽는다', () => {
     const s = new SaveStore(memory({ [SAVE_KEY]: JSON.stringify({ version: 1, stages: {}, coins: 7 }) }));
     expect(s.data.coins).toBe(7);
-    expect(s.data.equipment).toEqual({ owned: {}, equipped: [] });
+    expect(s.data.equipment).toEqual({ owned: {}, equipped: [], levels: {} });
   });
 
   it('장비 14종이 모두 저장 가능한 id다', () => {

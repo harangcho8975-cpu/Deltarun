@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ABILITY_LABEL, characterById, characterIndex, characters, RARITY } from '../data/characters';
 import { saveStore } from '../save/store';
 import { button, COLORS, text, topBar } from '../ui/style';
+import { CHAR_MAX_LEVEL, charBonus, charUpgradeNeed } from '../data/upgrade';
 import type { PickContext } from './CharacterListScene';
 import { fitImage } from './CharacterListScene';
 
@@ -40,9 +41,9 @@ export class CharacterInfoScene extends Phaser.Scene {
     this.add.rectangle(0, 0, W, H, COLORS.panel, 1).setOrigin(0);
     const glow = this.add.graphics();
     for (let i = 6; i >= 1; i--) glow.fillStyle(r.color, 0.06 * (7 - i)).fillCircle(320, 380, 60 + i * 38);
-    this.add.ellipse(320, 640, 300, 36, 0x000000, 0.35);
-    const hero = fitImage(this.add.image(320, 640, `char_${c.id}`).setOrigin(0.5, 1), 360, 480);
-    this.tweens.add({ targets: hero, y: 632, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.ellipse(320, 620, 280, 32, 0x000000, 0.35);
+    const hero = fitImage(this.add.image(320, 620, `char_${c.id}`).setOrigin(0.5, 1), 330, 440);
+    this.tweens.add({ targets: hero, y: 612, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     // 머리줄
     topBar(this, '캐릭터 정보', () => this.back());
@@ -62,8 +63,21 @@ export class CharacterInfoScene extends Phaser.Scene {
     if (this.ctx.mode === 'pick') {
       const pick = button(this, 1090, 670, 300, 84, !owned ? '미보유' : selected ? '선택 중' : '이 캐릭터로', () => this.pick(), COLORS.green, 32);
       if (selected || !owned) pick.setEnabled(false);
-    } else {
-      text(this, 1240, 670, '캐릭터는 스테이지를 고른 뒤\n준비 화면에서 바꿀 수 있어요', 17, COLORS.inkDim).setOrigin(1, 0.5).setAlign('right');
+    }
+    // 레벨과 강화 (같은 캐릭터를 레벨만큼 써서 한 단계, 최대 10)
+    if (owned) {
+      const lv = saveStore.charLevel(c.id);
+      const max = lv >= CHAR_MAX_LEVEL;
+      const need = charUpgradeNeed(lv);
+      const have = saveStore.charCopies(c.id);
+      const bonus = charBonus(lv);
+      text(this, 60, 130, `Lv ${lv}`, 40, '#ffd23f', true).setStroke('#6b4423', 6);
+      text(this, 60, 178, `/ ${CHAR_MAX_LEVEL}`, 18, COLORS.inkDim, true);
+      if (bonus.maxHpBonus) text(this, 60, 206, `체력 +${bonus.maxHpBonus}  ·  젤리 +${bonus.jellyScorePct}%`, 17, '#ffffff', true).setStroke('#1a1a2e', 4);
+      const up = button(this, 320, 682, 300, 66, max ? '최대 레벨' : `강화  ${have} / ${need}`, () => {
+        if (saveStore.upgradeCharacter(c.id) === 'ok') this.scene.restart({ id: c.id, ...this.ctx });
+      }, COLORS.green, 24);
+      up.setEnabled(!max && have >= need);
     }
     if (!owned) button(this, this.ctx.mode === 'pick' ? 800 : 780, 670, 240, 84, '뽑으러 가기', () => this.scene.start('Gacha', { mode: 'character' }), COLORS.purple, 26);
 

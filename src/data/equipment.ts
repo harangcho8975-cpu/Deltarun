@@ -2,6 +2,7 @@
 // 한 번에 3개까지 장착할 수 있고, 같은 장비를 두 개 장착할 수는 없다.
 import { combineMods, type Modifiers } from '../sim/modifiers';
 import type { Rarity } from './characters';
+import { scaleEffect } from './upgrade';
 
 export interface Equipment {
   id: string;
@@ -39,9 +40,9 @@ export function equipmentByRarity(r: Rarity): Equipment[] {
   return equipment.filter((e) => e.rarity === r);
 }
 
-/** 장착한 장비 id들의 효과를 합친다 (모르는 id는 무시) */
-export function modsFor(ids: string[]): Modifiers {
-  return combineMods(ids.map((id) => equipmentById(id)?.effect ?? {}));
+/** 장착한 장비 id들의 효과를 합친다 (모르는 id는 무시). levels가 있으면 강화 레벨만큼 효과가 커진다 */
+export function modsFor(ids: string[], levels: Record<string, number> = {}, extra: Partial<Modifiers>[] = []): Modifiers {
+  return combineMods([...ids.map((id) => scaleEffect(equipmentById(id)?.effect ?? {}, levels[id] ?? 1)), ...extra]);
 }
 
 const sec = (ticks: number) => `${(ticks / 60).toFixed(1)}초`;

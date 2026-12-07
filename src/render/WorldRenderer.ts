@@ -239,7 +239,9 @@ export class WorldRenderer {
       this.playerAnim = anim;
     }
     const footX = p.x + cfg.hitbox.run.w / 2 - s.cameraX;
-    this.player.setPosition(footX, y);
+    // 비행 중에는 살랑살랑 위아래로 흔들린다 (그림만, 판정은 그대로)
+    const bob = p.state === 'fly' ? Math.sin(this.scene.time.now / 180) * 4 : 0;
+    this.player.setPosition(footX, y + bob);
     this.player.setScale(s.effects.giant > 0 ? cfg.hitbox.giantScale : 1);
     this.player.setVisible(p.invulnTicks === 0 || Math.floor(p.invulnTicks / 8) % 2 === 0);
     // 제빌 대능력 중에는 보라빛 (비행 중에도 각도는 바꾸지 않는다)

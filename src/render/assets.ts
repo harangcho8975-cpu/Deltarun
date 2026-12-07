@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { paintPlaceholder } from './placeholderArt';
 
 export interface ManifestEntry {
   key: string;
@@ -29,7 +30,7 @@ export function queueAssets(scene: Phaser.Scene, manifest: ManifestEntry[]): voi
   }
 }
 
-/** 색 사각형 + 키 이름 텍스처. 프레임이 여럿이면 가로로 나란히 그리고 번호 프레임을 등록한다. */
+/** 그림 파일이 없을 때 임시 그림을 만든다 (placeholderArt.ts). 프레임이 여럿이면 가로로 나란히 그리고 번호 프레임을 등록한다. */
 export function makePlaceholder(scene: Phaser.Scene, e: ManifestEntry): void {
   const frames = e.frames ?? 1;
   const w = e.width ?? 64;
@@ -39,35 +40,23 @@ export function makePlaceholder(scene: Phaser.Scene, e: ManifestEntry): void {
   if (!tex) return;
   const ctx = tex.getContext();
   const color = e.placeholderColor ?? '#cccccc';
-  const fill = e.placeholderFill ?? 1;
-  const top = Math.round(h * (1 - fill));
-  const isBg = e.key.startsWith('bg_');
-
   for (let i = 0; i < frames; i++) {
-    const x0 = i * w;
-    ctx.fillStyle = color;
-    ctx.fillRect(x0, top, w, h - top);
-    if (isBg) {
-      // 스크롤이 보이도록 세로 줄무늬
-      ctx.fillStyle = 'rgba(0,0,0,0.08)';
-      for (let sx = 0; sx < w; sx += 160) ctx.fillRect(x0 + sx, top, 80, h - top);
-    } else {
-      // 프레임마다 명도 띠 위치를 달리해 애니메이션이 도는 게 보이게
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      const band = Math.max(4, Math.round(h / 6));
-      ctx.fillRect(x0, top + ((i * band) % Math.max(1, h - top - band)), w, band);
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x0 + 1, top + 1, w - 2, h - top - 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(i * w, 0, w, h);
+    ctx.clip();
+    ctx.translate(i * w, 0);
+    if (!paintPlaceholder(ctx, e.key, w, h, color, i)) {
+      // 모르는 키: 색만 칠한 둥근 사각형
+      const fill = e.placeholderFill ?? 1;
+      const top = Math.round(h * (1 - fill));
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(2, top + 2, w - 4, h - top - 4, Math.min(12, w / 4));
+      ctx.fill();
     }
-    if (w >= 48) {
-      ctx.fillStyle = 'rgba(0,0,0,0.75)';
-      ctx.font = '11px sans-serif';
-      ctx.textBaseline = 'top';
-      ctx.fillText(e.key, x0 + 4, top + 4, w - 8);
-      if (frames > 1) ctx.fillText(`${i + 1}/${frames}`, x0 + 4, top + 18);
-    }
-    tex.add(i, 0, x0, 0, w, h);
+    ctx.restore();
+    tex.add(i, 0, i * w, 0, w, h);
   }
   tex.refresh();
 }

@@ -52,8 +52,7 @@ export function pull(store: SaveStore, count: 1 | 10, rng: Rng = Math.random): P
   store.spendCoins(cost);
   const results: PullResult[] = rolled.map((e) => {
     const { isNew } = store.addEquipment(e.id);
-    const refund = isNew ? 0 : ECONOMY.duplicateRefund[e.rarity];
-    if (refund) store.addCoins(refund);
+    const refund = 0; // 중복은 코인 대신 강화 재료가 된다
     return { id: e.id, rarity: e.rarity, isNew, refund };
   });
   store.save();

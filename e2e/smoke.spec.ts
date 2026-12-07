@@ -327,12 +327,14 @@ test('뽑기: 코인으로 뽑으면 장비를 얻고, 장비 화면에서 최�
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/gacha.png' });
   await page.keyboard.press('Digit0');
+  await page.waitForTimeout(900); // 상자가 흔들리는 동안은 다시 뽑지 않는다
   await page.keyboard.press('Digit0');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900);
   const owned = await sceneEval<number>(page, `Object.keys(JSON.parse(localStorage.getItem('deltarun.save')).equipment.owned).length`);
   expect(owned).toBeGreaterThanOrEqual(3);
 
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); // 결과 창 닫기
+  await page.keyboard.press('Escape'); // 로비로
   await expect.poll(() => activeScenes(page)).toContain('Lobby');
   const ids = await sceneEval<string[]>(page, `Object.keys(JSON.parse(localStorage.getItem('deltarun.save')).equipment.owned)`);
   expect(ids.length).toBeGreaterThanOrEqual(4);

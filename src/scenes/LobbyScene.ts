@@ -72,8 +72,7 @@ export class LobbyScene extends Phaser.Scene {
     rib.fillStyle(shade(r.color, 0.6), 1).fillRoundedRect(W / 2 - rw / 2, 260, rw, 46, 16);
     rib.fillStyle(r.color, 1).fillRoundedRect(W / 2 - rw / 2, 254, rw, 46, 16);
     rib.lineStyle(3, 0xffffff, 0.9).strokeRoundedRect(W / 2 - rw / 2, 254, rw, 46, 16);
-    const hint = text(this, W / 2, 324, '눌러서 캐릭터 보기', 16, '#ffffff').setOrigin(0.5).setStroke('#1a1a2e', 4).setDepth(3).setAlpha(0.85);
-    this.heroParts = [glow, shadow, this.hero, rib, name, hint];
+    this.heroParts = [glow, shadow, this.hero, rib, name];
 
     this.hero.setInteractive({ useHandCursor: true });
     this.hero.on('pointerup', () => this.openCharacters());

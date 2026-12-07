@@ -34,8 +34,7 @@ export function pullCharacters(store: SaveStore, count: 1 | 10, banner: Banner =
   store.spendCoins(cost);
   const results = rolled.map((c) => {
     const { isNew } = store.addCharacter(c.id);
-    const refund = isNew ? 0 : ECONOMY.charDuplicateRefund[c.rarity];
-    if (refund) store.addCoins(refund);
+    const refund = 0; // 중복은 코인 대신 강화 재료가 된다
     return { id: c.id, rarity: c.rarity, isNew, refund };
   });
   store.save();

@@ -120,8 +120,11 @@ export const gameConfig = {
       dashSpeedMul: 2, // 돌진 중 스크롤 속도 배율
       flightTicks: 420, // 비행 7초
       // 돌진·비행 공통: 누르고 있으면 위로, 떼면 아래로 (속도가 부드럽게 바뀐다)
-      flightHoverTicks: 10, // 올라가기를 떼고 내려가기 시작할 때까지 잠깐 멈춰 있는 시간 (0.17초)
-      flightVy: 520, // 비행 중 위아래 속도 (px/s). 관성 없이 누르면 바로 이 속도로 오르고, 떼면 바로 내려간다
+      // 비행 (쿠키런의 비행처럼): 누르면 부드럽게 떠오르고, 떼면 조금 더 천천히 미끄러지듯 내려온다
+      flightUpVy: 560, // 누르고 있을 때 올라가는 속도 (px/s)
+      flightDownVy: 380, // 떼고 있을 때 내려가는 속도
+      flightEase: 0.14, // 매 틱 목표 속도로 다가가는 비율 (작을수록 부드럽다)
+      flightEdge: 90, // 천장·바닥 이만큼 앞에서부터 서서히 멈춘다
       flightSpeedMul: 1.5, // 비행 중 스크롤 속도 배율
       ceilingY: 150, // 비행 중 발 y의 최소값 (화면 위로 나가지 않게)
       scythe: { swingTicks: 18, reach: 440, height: 440 }, // 낫 판정: 앞으로 440px, 위아래 440px
@@ -144,7 +147,7 @@ export type GameConfig = typeof gameConfig;
  * 시뮬레이션 규칙(코드)을 바꿔 같은 입력의 결과가 달라지면 올린다.
  * 리플레이는 이 값과 수치가 모두 같을 때만 유효하다.
  */
-export const SIM_VERSION = 21;
+export const SIM_VERSION = 22;
 
 /** 리플레이가 녹화될 때의 설정·규칙과 지금이 같은지 확인하는 해시. */
 export function configHash(cfg: GameConfig = gameConfig): string {

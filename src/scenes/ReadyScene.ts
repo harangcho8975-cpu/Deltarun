@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ECONOMY } from '../config/economy';
 import { ABILITY_LABEL, characterById, RARITY } from '../data/characters';
 import { describeEffect, equipmentById, modsFor } from '../data/equipment';
+import { scaleEffect } from '../data/upgrade';
 import { stageTitle } from '../data/episodes';
 import { stageOrder, stages } from '../data/stages';
 import { saveStore } from '../save/store';
@@ -85,8 +86,8 @@ export class ReadyScene extends Phaser.Scene {
         g.fillStyle(r.color, 0.25).fillRoundedRect(x - slotW / 2 + 6, y - slotH / 2 + 6, slotW - 12, 44, 12);
         g.lineStyle(4, r.color, 1).strokeRoundedRect(x - slotW / 2, y - slotH / 2, slotW, slotH, 16);
         text(this, x, y - slotH / 2 + 28, r.label, 15, r.css, true).setOrigin(0.5);
-        text(this, x, y - 16, e.name, 22, '#4a3520', true).setOrigin(0.5);
-        text(this, x, y + 30, describeEffect(e.effect).join('\n'), 15, '#7a6048').setOrigin(0.5).setAlign('center').setWordWrapWidth(slotW - 20, true);
+        text(this, x, y - 16, `${e.name} +${saveStore.equipLevel(e.id)}`, 22, '#4a3520', true).setOrigin(0.5);
+        text(this, x, y + 30, describeEffect(scaleEffect(e.effect, saveStore.equipLevel(e.id))).join('\n'), 15, '#7a6048').setOrigin(0.5).setAlign('center').setWordWrapWidth(slotW - 20, true);
       } else {
         g.fillStyle(0xe9dcc0, 1).fillRoundedRect(x - slotW / 2, y - slotH / 2, slotW, slotH, 16);
         g.lineStyle(3, 0xc9b48c, 1).strokeRoundedRect(x - slotW / 2, y - slotH / 2, slotW, slotH, 16);
@@ -95,8 +96,8 @@ export class ReadyScene extends Phaser.Scene {
       }
       this.add.zone(x, y, slotW, slotH).setInteractive({ useHandCursor: true }).on('pointerup', () => this.pickEquipment());
     }
-    const total = describeEffect(modsFor(eq));
-    text(this, 500, 392, eq.length ? `효과 합계: ${total.join(' · ')}` : '슬롯을 눌러 장비를 고르세요', 16, '#7a6048')
+    const total = describeEffect(modsFor(eq, saveStore.data.equipment.levels));
+    text(this, 500, 392, eq.length ? `효과 합계: ${total.join(' · ')}` : '슬롯을 눌러 장비 선택', 16, '#7a6048')
       .setWordWrapWidth(710, true)
       .setOrigin(0, 0.5);
   }

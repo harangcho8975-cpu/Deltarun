@@ -15,8 +15,6 @@ export const ECONOMY = {
   rates: { common: 0.6, rare: 0.28, epic: 0.1, legendary: 0.02 } as Record<Rarity, number>,
   /** 10회 뽑기는 이 등급 이상이 최소 1개 나온다 */
   pull10MinRarity: 'rare' as Rarity,
-  /** 이미 가진 장비가 또 나왔을 때 돌려받는 코인 */
-  duplicateRefund: { common: 10, rare: 30, epic: 80, legendary: 200 } as Record<Rarity, number>,
   /** 캐릭터 뽑기 */
   charPullCost: 100,
   charPull10Cost: 900,
@@ -25,7 +23,6 @@ export const ECONOMY = {
   charPickupRates: { common: 0.44, rare: 0.28, epic: 0.2, legendary: 0.08 } as Record<Rarity, number>,
   /** 픽업 뽑기에서 레전드가 나오면 이 캐릭터 */
   pickupCharacter: 'chaosking',
-  charDuplicateRefund: { common: 30, rare: 80, epic: 200, legendary: 500 } as Record<Rarity, number>,
   /** 처음부터 가지고 있는 캐릭터 */
   startCharacters: ['orange', 'frisk'],
   /** 이벤트: 하루 한 번 출석 보상 */

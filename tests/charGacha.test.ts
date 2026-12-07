@@ -65,12 +65,13 @@ describe('캐릭터 뽑기', () => {
     expect(out.ok && out.results[0].id).toBe(ECONOMY.pickupCharacter);
   });
 
-  it('중복이면 코인을 돌려받는다', () => {
+  it('중복이면 강화 재료가 쌓인다 (코인 환급 없음)', () => {
     const s = new SaveStore(mem());
     s.addCoins(1000);
     const out = pullCharacters(s, 1, 'normal', seq(0.0, 0.0)); // 일반 → 첫 일반 캐릭터(이미 보유)
     expect(out.ok && out.results[0].isNew).toBe(false);
-    expect(s.data.coins).toBe(100 + 1000 - ECONOMY.charPullCost + ECONOMY.charDuplicateRefund.common);
+    expect(s.data.coins).toBe(100 + 1000 - ECONOMY.charPullCost);
+    expect(s.charCopies(out.ok ? out.results[0].id : '')).toBe(1);
   });
   it('10회는 레어 이상이 최소 1개', () => {
     const s = new SaveStore(mem());

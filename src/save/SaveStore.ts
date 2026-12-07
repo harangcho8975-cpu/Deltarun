@@ -2,6 +2,7 @@
 import { ECONOMY } from '../config/economy';
 import { characters, DEFAULT_CHARACTER } from '../data/characters';
 import { equipmentById } from '../data/equipment';
+import { CHAR_MAX_LEVEL, charUpgradeNeed, EQUIP_MAX_LEVEL, equipUpgradeCost } from '../data/upgrade';
 
 export interface StageRecord {
   cleared: boolean;
@@ -15,6 +16,8 @@ export interface StageRecord {
 export interface EquipmentSave {
   owned: Record<string, number>;
   equipped: string[];
+  /** 강화 레벨 (없으면 1) */
+  levels: Record<string, number>;
 }
 
 export interface SaveData {
@@ -27,6 +30,10 @@ export interface SaveData {
   equipment: EquipmentSave;
   /** 가진 캐릭터 */
   ownedCharacters: string[];
+  /** 강화 재료로 쓸 수 있는 같은 캐릭터 (뽑기 중복) */
+  characterCopies: Record<string, number>;
+  /** 캐릭터 레벨 (없으면 1) */
+  characterLevels: Record<string, number>;
   /** 마지막으로 출석 보상을 받은 날짜 (YYYY-MM-DD) */
   lastAttendance: string;
   settings: { bgm: boolean; sfx: boolean };
@@ -46,8 +53,10 @@ export function defaultSave(): SaveData {
     stages: {},
     coins: ECONOMY.startCoins,
     selectedCharacter: DEFAULT_CHARACTER,
-    equipment: { owned: {}, equipped: [] },
+    equipment: { owned: {}, equipped: [], levels: {} },
     ownedCharacters: [...ECONOMY.startCharacters],
+    characterCopies: {},
+    characterLevels: {},
     lastAttendance: '',
     settings: { bgm: true, sfx: true },
   };
@@ -69,11 +78,26 @@ function sanitize(raw: unknown): SaveData {
   }
   // 예전 저장(전부 열려 있던 때)에서 고른 캐릭터는 계속 쓸 수 있게 한다
   if (!d.ownedCharacters.includes(d.selectedCharacter)) d.ownedCharacters.push(d.selectedCharacter);
+  const counts = (raw: unknown, ok: (id: string) => boolean, max: number) => {
+    const out: Record<string, number> = {};
+    if (raw && typeof raw === 'object') {
+      for (const [id, n] of Object.entries(raw as Record<string, unknown>)) {
+        if (ok(id) && typeof n === 'number' && Number.isFinite(n) && n > 0) out[id] = Math.min(max, Math.floor(n));
+      }
+    }
+    return out;
+  };
+  const owns = (id: string) => d.ownedCharacters.includes(id);
+  d.characterCopies = counts(r.characterCopies, owns, 9999);
+  d.characterLevels = counts(r.characterLevels, owns, CHAR_MAX_LEVEL);
   if (typeof r.lastAttendance === 'string') d.lastAttendance = r.lastAttendance;
   if (r.equipment && typeof r.equipment === 'object') {
     const eq = r.equipment as Partial<EquipmentSave>;
     for (const [id, n] of Object.entries(eq.owned ?? {})) {
       if (equipmentById(id) && Number.isFinite(n) && n > 0) d.equipment.owned[id] = Math.floor(n);
+    }
+    for (const [id, n] of Object.entries(eq.levels ?? {})) {
+      if (d.equipment.owned[id] && Number.isFinite(n) && n > 1) d.equipment.levels[id] = Math.min(EQUIP_MAX_LEVEL, Math.floor(n));
     }
     // 장착은 가진 장비만, 중복 없이, 슬롯 수까지
     for (const id of eq.equipped ?? []) {
@@ -239,9 +263,55 @@ export class SaveStore {
   /** 캐릭터를 얻는다. 처음 얻으면 isNew */
   addCharacter(id: string): { isNew: boolean } {
     if (!characters.some((c) => c.id === id)) throw new Error(`알 수 없는 캐릭터: ${id}`);
-    if (this.ownsCharacter(id)) return { isNew: false };
+    if (this.ownsCharacter(id)) {
+      // 이미 있으면 강화 재료로 쌓인다
+      this.data.characterCopies[id] = (this.data.characterCopies[id] ?? 0) + 1;
+      return { isNew: false };
+    }
     this.data.ownedCharacters.push(id);
     return { isNew: true };
+  }
+
+  equipLevel(id: string): number {
+    return this.data.equipment.levels[id] ?? 1;
+  }
+
+  /** 장비 강화: 같은 장비 1개(가진 개수 중 장착용 1개를 뺀 나머지)와 코인을 쓴다 */
+  upgradeEquip(id: string): 'ok' | 'max' | 'no_copy' | 'coins' | 'not_owned' {
+    const e = equipmentById(id);
+    const count = this.data.equipment.owned[id] ?? 0;
+    if (!e || count <= 0) return 'not_owned';
+    const lv = this.equipLevel(id);
+    if (lv >= EQUIP_MAX_LEVEL) return 'max';
+    if (count < 2) return 'no_copy';
+    const cost = equipUpgradeCost(e.rarity, lv);
+    if (this.data.coins < cost) return 'coins';
+    this.data.coins -= cost;
+    this.data.equipment.owned[id] = count - 1;
+    this.data.equipment.levels[id] = lv + 1;
+    this.save();
+    return 'ok';
+  }
+
+  charLevel(id: string): number {
+    return this.data.characterLevels[id] ?? 1;
+  }
+
+  charCopies(id: string): number {
+    return this.data.characterCopies[id] ?? 0;
+  }
+
+  /** 캐릭터 강화: 같은 캐릭터를 레벨만큼 쓴다 (1→2는 1개, 9→10은 9개) */
+  upgradeCharacter(id: string): 'ok' | 'max' | 'no_copy' | 'not_owned' {
+    if (!this.ownsCharacter(id)) return 'not_owned';
+    const lv = this.charLevel(id);
+    if (lv >= CHAR_MAX_LEVEL) return 'max';
+    const need = charUpgradeNeed(lv);
+    if (this.charCopies(id) < need) return 'no_copy';
+    this.data.characterCopies[id] = this.charCopies(id) - need;
+    this.data.characterLevels[id] = lv + 1;
+    this.save();
+    return 'ok';
   }
 
   /** 오늘 출석 보상을 받을 수 있는가 */

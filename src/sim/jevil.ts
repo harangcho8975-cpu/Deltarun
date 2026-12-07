@@ -87,16 +87,12 @@ function setPhase(s: SimState, j: JevilState, phase: JevilPhase, events: SimEven
 export function updateFlight(s: SimState): void {
   const p = s.player;
   // 돌진·비행: 누르고 있으면 올라가고, 떼면 내려간다. 관성 없이 바로 일정한 속도로
-  const j = s.jevil!;
-  if (p.jumpHeld) {
-    p.vy = -J.flightVy;
-    j.hover = J.flightHoverTicks; // 떼면 이만큼 머물렀다가 내려간다
-  } else if (j.hover > 0) {
-    j.hover--;
-    p.vy = 0;
-  } else {
-    p.vy = J.flightVy;
-  }
+  // 목표 속도: 누르면 위로, 떼면 아래로(조금 느리게). 천장·바닥 가까이에서는 목표가 0으로 줄어 부드럽게 멈춘다
+  let target = p.jumpHeld ? -J.flightUpVy : J.flightDownVy;
+  const room = target < 0 ? p.y - J.ceilingY : cfg.groundY - p.y;
+  if (room < J.flightEdge) target *= Math.max(0, room / J.flightEdge);
+  // 지금 속도에서 목표 속도로 조금씩 다가간다 (갑자기 꺾이지 않는다)
+  p.vy += (target - p.vy) * J.flightEase;
   p.y += p.vy / TICK_RATE;
   if (p.y < J.ceilingY) {
     p.y = J.ceilingY;

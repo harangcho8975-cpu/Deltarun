@@ -12,7 +12,7 @@ import { WorldRenderer, type RenderSnapshot } from '../render/WorldRenderer';
 import { createSim, ReplayRecorder, starsFor, step, totalScore, type SimEvent, type SimState } from '../sim';
 import { fullscreen } from '../ui/fullscreen';
 import { activeCharacter } from '../ui/activeCharacter';
-import { activeEquipment, activeMods } from '../ui/activeEquipment';
+import { activeMods } from '../ui/activeEquipment';
 import { text } from '../ui/style';
 
 export interface RunResultData {
@@ -92,11 +92,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     const ch = activeCharacter();
-    const equipped = activeEquipment();
     const mods = activeMods();
     this.sim = createSim(stage, { startX: params.debug ? params.startX : undefined, skill: ch.skillId ?? null, mods });
     this.prev = { cameraX: this.sim.cameraX, playerY: this.sim.player.y };
-    this.recorder = new ReplayRecorder(stage.id, ch.skillId, equipped.length ? mods : undefined);
+    // 장비·캐릭터 레벨 효과가 있으면 리플레이에도 기록한다 (재생할 때 같은 결과)
+    const hasMods = Object.entries(mods).some(([k, v]) => v !== (k === 'hpDrainMul' ? 1 : 0));
+    this.recorder = new ReplayRecorder(stage.id, ch.skillId, hasMods ? mods : undefined);
     if (params.god) this.sim.debugInvincible = true;
     if (this.sim.jevil && params.ult !== undefined && params.ult >= 0) this.sim.jevil.timer = Math.max(1, Math.round(params.ult * 60));
     this.controls = new InputController(this);
