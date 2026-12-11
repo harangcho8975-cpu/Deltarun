@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MANIFEST_KEY } from '../render/assets';
+import { bust, MANIFEST_KEY } from '../render/assets';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -7,7 +7,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.json(MANIFEST_KEY, 'assets/manifest.json');
+    this.load.json(MANIFEST_KEY, bust('assets/manifest.json'));
   }
 
   create(): void {

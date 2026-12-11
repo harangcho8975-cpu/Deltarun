@@ -19,13 +19,17 @@ export interface ManifestEntry {
 }
 
 export const MANIFEST_KEY = 'manifest';
+
+/** 배포마다 바뀌는 번호 (vite.config.ts). 파일 주소 뒤에 붙여 예전 그림이 캐시에서 나오지 않게 한다 */
+export const BUILD_ID: string = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
+export const bust = (url: string) => `${url}?v=${BUILD_ID}`;
 export const ANIM_PREFIX = 'anim_';
 
 /** 매니페스트 항목을 로더에 넣는다. 경로가 없는 항목은 건너뛴다. */
 export function queueAssets(scene: Phaser.Scene, manifest: ManifestEntry[]): void {
   for (const e of manifest) {
     if (!e.path) continue;
-    const url = `assets/${e.path}`;
+    const url = bust(`assets/${e.path}`);
     if (e.type === 'audio') scene.load.audio(e.key, url);
     else if (e.type === 'spritesheet') scene.load.spritesheet(e.key, url, { frameWidth: e.width!, frameHeight: e.height! });
     else scene.load.image(e.key, url);
