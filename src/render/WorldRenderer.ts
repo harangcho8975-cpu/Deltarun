@@ -239,7 +239,7 @@ export class WorldRenderer {
     if (hitRecently || p.state === 'dead') pose = 'hit';
     // 슬라이드 그림이 여러 장이면: 슬라이드 중에는 두 번째 그림을 유지하고, 일어날 때만 첫 그림을 잠깐 보여 준다
     const now = this.scene.time.now;
-    if (this.lastPose === 'slide' && pose === 'run') this.slideEndUntil = now + 100;
+    if (this.lastPose === 'slide' && pose === 'run') this.slideEndUntil = now + 50; // 일어나는 그림은 0.05초만
     this.lastPose = pose;
     const slideKey = this.spriteKey('slide');
     if (pose === 'run' && now < this.slideEndUntil && this.scene.textures.get(slideKey).frameTotal > 2) {
