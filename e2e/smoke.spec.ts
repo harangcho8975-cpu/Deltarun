@@ -261,6 +261,7 @@ test('카오스 킹 대능력이 끝나면 쌓인 코인이 모두 떨어져 바
     });
 
   await page.goto('/?char=chaosking&stage=stage_flat&god=1');
+  await page.waitForFunction(() => !!(window.__deltaRun?.game.scene.getScene('Game') as unknown as { sim?: unknown })?.sim, null, { timeout: 60_000 });
   // 대능력은 1080틱(약 18초)에 끝난다. 끝난 직후를 잡는다.
   await expect.poll(async () => (await st()).tick, { timeout: 150_000, intervals: [100] }).toBeGreaterThan(1082);
   const start = await st();
@@ -291,6 +292,7 @@ test('카오스 킹: 대능력이 끝난 직후 3초 무적 동안 캐릭터가 
     });
 
   await page.goto('/?char=chaosking&stage=stage_flat&god=1');
+  await page.waitForFunction(() => !!(window.__deltaRun?.game.scene.getScene('Game') as unknown as { sim?: unknown })?.sim, null, { timeout: 60_000 });
   // 대능력이 끝나는 1080틱 바로 뒤부터 무적(180틱 = 3초) 동안 캐릭터가 보였다 안 보였다 하는지 센다
   await expect.poll(async () => (await sample()).tick, { timeout: 150_000, intervals: [50] }).toBeGreaterThan(1080);
   const first = await sample();
@@ -417,6 +419,7 @@ test('제빌: 공중 슬라이드로 상자, 대능력 상자 폭격 → 돌진 
     });
   // 1초 뒤 대능력
   await page.goto('/?char=jevil&stage=stage_flat&god=1&ult=1');
+  await page.waitForFunction(() => !!(window.__deltaRun?.game.scene.getScene('Game') as unknown as { sim?: unknown })?.sim, null, { timeout: 60_000 });
   await expect.poll(async () => (await st()).tick, { timeout: 30_000 }).toBeGreaterThan(10);
   expect((await st()).stacks).toBe(2);
   // 소능력: 점프 후 공중에서 슬라이드

@@ -284,8 +284,8 @@
   "path": "sprites/frisk_run.png",
   "width": 170,
   "height": 150,
-  "frames": 2,
-  "frameRate": 6
+  "frames": 6,
+  "frameRate": 12
  },
  {
   "key": "frisk_jump",
@@ -316,15 +316,6 @@
   "frames": 2,
   "frameRate": 10,
   "repeat": 0
- },
- {
-  "key": "frisk_hit",
-  "type": "spritesheet",
-  "path": "sprites/frisk_hit.png",
-  "width": 170,
-  "height": 150,
-  "frames": 1,
-  "frameRate": 1
  },
  {
   "key": "char_chaosking",

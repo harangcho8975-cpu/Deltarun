@@ -236,7 +236,11 @@ export class WorldRenderer {
     if (p.state === 'doubleJump' || (p.state === 'fall' && p.jumpsUsed === 2)) pose = 'double';
     else if (p.state === 'jump' || p.state === 'fall' || p.state === 'fly') pose = 'jump';
     else if (p.state === 'slide') pose = 'slide';
-    if (hitRecently || p.state === 'dead') pose = 'hit';
+    // 피격: 전용 피격 그림이 있으면 그것, 없으면 지금 자세 그대로 빨갛게 (아래 setTint)
+    const id = activeCharacter().id;
+    const ownHit = this.scene.textures.exists(`${id}_hit`) || !this.scene.textures.exists(`${id}_run`);
+    const redFlash = (hitRecently || p.state === 'dead') && !ownHit;
+    if ((hitRecently || p.state === 'dead') && ownHit) pose = 'hit';
     // 슬라이드 그림이 여러 장이면: 슬라이드 중에는 두 번째 그림을 유지하고, 일어날 때만 첫 그림을 잠깐 보여 준다
     const now = this.scene.time.now;
     if (this.lastPose === 'slide' && pose === 'run') this.slideEndUntil = now + 50; // 일어나는 그림은 0.05초만
@@ -270,7 +274,7 @@ export class WorldRenderer {
     this.player.setScale(s.effects.giant > 0 ? cfg.hitbox.giantScale : 1);
     this.player.setVisible(p.invulnTicks === 0 || Math.floor(p.invulnTicks / 8) % 2 === 0);
     // 제빌 대능력 중에는 보라빛 (비행 중에도 각도는 바꾸지 않는다)
-    this.player.setTint(s.effects.boost > 0 ? 0x9ff3ff : s.jevil && s.jevil.phase > 0 ? 0xe0b3ff : 0xffffff);
+    this.player.setTint(redFlash ? 0xff7a7a : s.effects.boost > 0 ? 0x9ff3ff : s.jevil && s.jevil.phase > 0 ? 0xe0b3ff : 0xffffff);
   }
 
   /** 제빌: 시뮬레이션 상태를 그대로 그린다 */
