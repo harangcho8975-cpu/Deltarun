@@ -320,7 +320,7 @@
  {
   "key": "char_chaosking",
   "type": "image",
-  "path": null,
+  "path": "sprites/char_chaosking.png",
   "width": 360,
   "height": 480,
   "placeholderColor": "#7b2cbf"

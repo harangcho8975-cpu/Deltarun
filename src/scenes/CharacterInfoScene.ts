@@ -8,7 +8,7 @@ import { fitImage } from './CharacterListScene';
 
 const W = 1280;
 const H = 720;
-const PANEL = { x: 640, y: 116, w: 600, h: 492 };
+const PANEL = { x: 640, y: 112, w: 600, h: 510 };
 
 /**
  * 캐릭터 정보: 왼쪽에 캐릭터를 크게, 오른쪽 패널에 이름·등급·스킬·소개.
@@ -134,8 +134,8 @@ export class CharacterInfoScene extends Phaser.Scene {
     g.fillStyle(0xe3e6ef, 1).fillRect(left, cy, inner, 2);
 
     // 소개
-    text(this, left, cy + 12, '소개', 18, '#8a90a8', true);
-    text(this, left, cy + 38, c.story, 18, '#33384d').setWordWrapWidth(inner, true).setLineSpacing(4);
+    text(this, left, cy + 10, '소개', 16, '#8a90a8', true);
+    text(this, left, cy + 34, c.story, 16, '#33384d').setWordWrapWidth(inner, true).setLineSpacing(2);
   }
 
   private go(dir: 1 | -1): void {
