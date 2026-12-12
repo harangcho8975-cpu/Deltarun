@@ -12,6 +12,70 @@ const COLS = 5;
 const TOP = 146; // 격자가 시작하는 y
 const HEADER_H = 130;
 
+const bustCache = new Map<string, { x: number; y: number; w: number; h: number }>();
+
+/** 그림에서 실제로 그려진 부분의 위쪽(얼굴·상반신) 영역. 캐릭터마다 머리 위치가 달라도 알아서 찾는다 */
+function bustRect(scene: Phaser.Scene, key: string): { x: number; y: number; w: number; h: number } {
+  const hit = bustCache.get(key);
+  if (hit) return hit;
+  const frame = scene.textures.getFrame(key);
+  const fw = frame.width;
+  const fh = frame.height;
+  let rect = { x: 0, y: 0, w: fw, h: fh * 0.55 };
+  try {
+    const src = frame.source.image as CanvasImageSource;
+    const cv = document.createElement('canvas');
+    cv.width = fw;
+    cv.height = fh;
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(src, frame.cutX, frame.cutY, fw, fh, 0, 0, fw, fh);
+    const data = ctx.getImageData(0, 0, fw, fh).data;
+    const opaque = (x: number, y: number) => data[(y * fw + x) * 4 + 3] > 40;
+    let top = fh;
+    let bottom = 0;
+    for (let y = 0; y < fh; y++) {
+      for (let x = 0; x < fw; x += 2) {
+        if (opaque(x, y)) {
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+          break;
+        }
+      }
+    }
+    if (bottom > top) {
+      // 위에서부터 그려진 높이의 55% = 얼굴과 상반신
+      const h = Math.round((bottom - top) * 0.55);
+      let left = fw;
+      let right = 0;
+      for (let y = top; y < top + h; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (opaque(x, y)) {
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+          }
+        }
+      }
+      const w = Math.max(right - left, Math.round(h * 0.85));
+      const cx = (left + right) / 2;
+      const x = Math.max(0, Math.min(fw - w, Math.round(cx - w / 2)));
+      rect = { x, y: Math.max(0, top - 6), w: Math.min(w, fw), h: Math.min(h + 6, fh) };
+    }
+  } catch {
+    // 읽을 수 없는 그림이면 위쪽 절반
+  }
+  bustCache.set(key, rect);
+  return rect;
+}
+
+/** 캐릭터 그림의 얼굴·상반신만 잘라 maxW×maxH 칸에 맞춘다 (가운데 x, 아래 bottom 기준) */
+export function bustImage(scene: Phaser.Scene, x: number, bottom: number, key: string, maxW: number, maxH: number): Phaser.GameObjects.Image {
+  const r = bustRect(scene, key);
+  const k = Math.min(maxW / r.w, maxH / r.h);
+  const img = scene.add.image(0, 0, key).setOrigin(0, 0).setCrop(r.x, r.y, r.w, r.h).setScale(k);
+  img.setPosition(x - (r.x + r.w / 2) * k, bottom - (r.y + r.h) * k);
+  return img;
+}
+
 /** 이미지를 비율을 지키며 maxW×maxH 안에 맞춘다 */
 export function fitImage(img: Phaser.GameObjects.Image, maxW: number, maxH: number): Phaser.GameObjects.Image {
   const f = img.frame;
@@ -95,7 +159,8 @@ export class CharacterListScene extends Phaser.Scene {
     g.fillStyle(r.color, 0.28).fillRoundedRect(-CARD_W / 2 + 10, -CARD_H / 2 + 10, CARD_W - 20, 186, 12);
     g.lineStyle(selected ? 6 : 4, selected ? COLORS.accent : r.color, 1).strokeRoundedRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 16);
 
-    const portrait = fitImage(this.add.image(0, -CARD_H / 2 + 194, `char_${c.id}`).setOrigin(0.5, 1), 150, 176);
+    // 고르는 화면에서는 얼굴·상반신만 크게
+    const portrait = bustImage(this, 0, -CARD_H / 2 + 194, `char_${c.id}`, 176, 180);
     if (!owned) portrait.setTint(0x222233).setAlpha(0.8); // 못 얻은 캐릭터는 실루엣
     const items: Phaser.GameObjects.GameObject[] = [
       g,
